@@ -1004,6 +1004,8 @@ export function toLeadView(
         lifecycle: row.lifecycleStage,
         stage: opportunity?.stage ?? null,
         opportunityStatus: opportunity?.status ?? null,
+        /** Why the deal was closed, when it was lost. */
+        lostReason: opportunity?.status === 'LOST' ? (opportunity.lostReason?.name ?? null) : null,
         temperature: row.temperature,
         score: row.leadScore,
         owner: row.owner ? { id: row.owner.publicId, name: row.owner.name } : null,

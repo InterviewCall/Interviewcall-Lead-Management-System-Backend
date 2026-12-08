@@ -1017,6 +1017,29 @@ describe.skipIf(!enabled)('import engine (real database)', () => {
             expect((await b.agent.post(url(lead, '/opportunity/reopen')).set(csrf(b)).expect(409)).body.code).toBe('ALREADY_OPEN');
         });
 
+        it('shows a lost lead as lost in the list, and finds it in the Lost leads view', async () => {
+            const b = await session('bda1');
+            const lead = (await db.lead.findFirstOrThrow({ where: { email: 'mark2@mark.com' } })).publicId;
+            const rowOf = async (view: string) => {
+                const res = await b.agent.get('/api/v1/leads').query({ view, pageSize: 100 }).expect(200);
+                return { found: res.body.leads.find((l: { id: string }) => l.id === lead), body: res.body };
+            };
+            const before = await rowOf('lost');
+            expect(before.found).toBeUndefined();
+            await b.agent.post(url(lead, '/opportunity/lost')).set(csrf(b)).send({ reasonId, note: 'Final-year student' }).expect(200);
+            const lost = await rowOf('lost');
+            expect(lost.found).toMatchObject({ opportunityStatus: 'LOST', stage: 'CALL_1_PENDING', lostReason: 'Fresher' });
+            expect(lost.body.counts.lost).toBe(before.body.counts.lost + 1);
+            // It stays in All leads, marked lost, and a lead that is still open reports no reason.
+            const all = await rowOf('all');
+            expect(all.found).toMatchObject({ opportunityStatus: 'LOST', lostReason: 'Fresher' });
+            expect(all.body.leads.filter((l: { opportunityStatus: string }) => l.opportunityStatus === 'OPEN').every((l: { lostReason: unknown }) => l.lostReason === null)).toBe(true);
+            // Reopened, it leaves the Lost leads view.
+            await b.agent.post(url(lead, '/opportunity/reopen')).set(csrf(b)).expect(200);
+            expect((await rowOf('lost')).found).toBeUndefined();
+            expect((await rowOf('all')).found).toMatchObject({ opportunityStatus: 'OPEN', lostReason: null });
+        });
+
         it('lists the lost reasons for the pickers', async () => {
             const b = await session('bda1');
             const res = await b.agent.get('/api/v1/pipeline/lost-reasons').expect(200);

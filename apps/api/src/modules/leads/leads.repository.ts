@@ -598,6 +598,10 @@ export class LeadsRepository {
                 return { temperature: 'HOT' };
             case 'due':
                 return { nextFollowupAt: { lte: new Date() } };
+            case 'lost':
+                // Leads whose deal was closed as lost and not started again. A lead that was lost and then reopened
+                // or won has moved on, and the list shows its newest deal.
+                return { opportunities: { some: { status: 'LOST' }, none: { status: { in: ['OPEN', 'WON'] } } } };
             default:
                 return {};
         }
@@ -650,7 +654,7 @@ export class LeadsRepository {
         opportunities: {
             orderBy: { openedAt: 'desc' as const },
             take: 1,
-            select: { stage: true, status: true, scheduledCallAt: true },
+            select: { stage: true, status: true, scheduledCallAt: true, lostReason: { select: { name: true } } },
         },
     } satisfies Prisma.LeadSelect;
 
@@ -800,7 +804,7 @@ export class LeadsRepository {
 
     /** How many leads each saved view holds, within what the person may see. */
     async countViews(scope: LeadScope, me: string): Promise<Record<LeadSearch['view'], number>> {
-        const views = ['all', 'mine', 'unassigned', 'booked', 'hot', 'due'] as const;
+        const views = ['all', 'mine', 'unassigned', 'booked', 'hot', 'due', 'lost'] as const;
         const counts = await Promise.all(
             views.map((view) =>
                 this.db.lead.count({ where: { AND: [this.scopeWhere(scope), this.viewWhere(view, me)] } }),

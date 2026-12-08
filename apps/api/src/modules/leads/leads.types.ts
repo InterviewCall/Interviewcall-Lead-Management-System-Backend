@@ -164,7 +164,7 @@ export const ALL_ROLES_FOR_NEW_FIELDS: readonly Role[] = [
 
 // ---- reading leads ----
 
-export const LEAD_VIEWS = ['all', 'mine', 'unassigned', 'booked', 'hot', 'due'] as const;
+export const LEAD_VIEWS = ['all', 'mine', 'unassigned', 'booked', 'hot', 'due', 'lost'] as const;
 export type LeadView = (typeof LEAD_VIEWS)[number];
 
 /** Which leads a person may see. Decided from their role, never from the request. */
@@ -210,7 +210,7 @@ export interface LeadListRow {
     nextFollowupAt: Date | null;
     owner: { publicId: string; name: string } | null;
     firstSource: { id: number; name: string };
-    opportunities: Array<{ stage: string; status: string; scheduledCallAt: Date | null }>;
+    opportunities: Array<{ stage: string; status: string; scheduledCallAt: Date | null; lostReason: { name: string } | null }>;
 }
 
 export interface LeadDetailRow extends LeadListRow {
