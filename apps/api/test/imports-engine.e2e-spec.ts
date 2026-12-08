@@ -1034,10 +1034,20 @@ describe.skipIf(!enabled)('import engine (real database)', () => {
             const all = await rowOf('all');
             expect(all.found).toMatchObject({ opportunityStatus: 'LOST', lostReason: 'Fresher' });
             expect(all.body.leads.filter((l: { opportunityStatus: string }) => l.opportunityStatus === 'OPEN').every((l: { lostReason: unknown }) => l.lostReason === null)).toBe(true);
+            // The Lost reason filter finds it by reason, and not under another reason.
+            const filters = (await b.agent.get('/api/v1/leads/filters').expect(200)).body;
+            const fresher = filters.lostReasons.find((r: { name: string }) => r.name === 'Fresher');
+            const wrong = filters.lostReasons.find((r: { name: string }) => r.name === 'Wrong Number');
+            expect(fresher).toBeDefined();
+            const byReason = async (id: number) => (await b.agent.get('/api/v1/leads').query({ lostReasonId: id, pageSize: 100 }).expect(200)).body.leads as Array<{ id: string }>;
+            expect((await byReason(fresher.id)).map((l) => l.id)).toContain(lead);
+            expect((await byReason(wrong.id)).map((l) => l.id)).not.toContain(lead);
+            await b.agent.get('/api/v1/leads').query({ lostReasonId: 'abc' }).expect(400);
             // Reopened, it leaves the Lost leads view.
             await b.agent.post(url(lead, '/opportunity/reopen')).set(csrf(b)).expect(200);
             expect((await rowOf('lost')).found).toBeUndefined();
             expect((await rowOf('all')).found).toMatchObject({ opportunityStatus: 'OPEN', lostReason: null });
+            expect((await byReason(fresher.id)).map((l) => l.id)).not.toContain(lead);
         });
 
         it('lists the lost reasons for the pickers', async () => {

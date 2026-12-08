@@ -188,6 +188,8 @@ export interface LeadSearch {
     /** A staff public id, or 'none' for leads without an owner. */
     ownerId?: string;
     listId?: string;
+    /** Lost reason id: leads whose deal was lost for this reason. */
+    lostReasonId?: number;
     /** Leads captured on or after this moment / before this moment. */
     capturedFrom?: Date;
     capturedTo?: Date;

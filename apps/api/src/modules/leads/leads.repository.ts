@@ -601,10 +601,31 @@ export class LeadsRepository {
             case 'lost':
                 // Leads whose deal was closed as lost and not started again. A lead that was lost and then reopened
                 // or won has moved on, and the list shows its newest deal.
-                return { opportunities: { some: { status: 'LOST' }, none: { status: { in: ['OPEN', 'WON'] } } } };
+                return LeadsRepository.lostWhere();
             default:
                 return {};
         }
+    }
+
+    /**
+     * Leads whose newest deal was lost, optionally for one reason. A lead that was lost and then reopened or won has
+     * moved on, so it does not match.
+     */
+    private static lostWhere(reasonId?: number): Prisma.LeadWhereInput {
+        return {
+            opportunities: {
+                some: { status: 'LOST', ...(reasonId !== undefined ? { lostReasonId: reasonId } : {}) },
+                none: { status: { in: ['OPEN', 'WON'] } },
+            },
+        };
+    }
+
+    /** Every lost reason, in use or retired (an old lead keeps the one it was lost with), for the list's filter. */
+    listLostReasonOptions(): Promise<Array<{ id: number; name: string }>> {
+        return this.db.lostReason.findMany({
+            orderBy: [{ isActive: 'desc' }, { sortOrder: 'asc' }, { id: 'asc' }],
+            select: { id: true, name: true },
+        });
     }
 
     private searchWhere(q: LeadSearch): Prisma.LeadWhereInput {
@@ -630,6 +651,7 @@ export class LeadsRepository {
         if (q.ownerId === 'none') filters.push({ ownerId: null });
         else if (q.ownerId) filters.push({ owner: { publicId: q.ownerId } });
         if (q.listId) filters.push({ listMembers: { some: { list: { publicId: q.listId } } } });
+        if (q.lostReasonId !== undefined) filters.push(LeadsRepository.lostWhere(q.lostReasonId));
         if (q.capturedFrom || q.capturedTo) {
             filters.push({ capturedAt: { ...(q.capturedFrom ? { gte: q.capturedFrom } : {}), ...(q.capturedTo ? { lt: q.capturedTo } : {}) } });
         }

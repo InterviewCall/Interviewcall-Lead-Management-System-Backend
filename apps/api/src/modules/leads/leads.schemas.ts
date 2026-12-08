@@ -55,6 +55,8 @@ export const listLeadsQuerySchema = z.object({
     lifecycle: z.enum(LIFECYCLES, 'Unknown contact stage').optional(),
     ownerId: z.union([z.uuid('Invalid owner'), z.literal('none')]).optional(),
     listId: z.uuid('Invalid list').optional(),
+    /** Leads whose deal was lost for this reason. */
+    lostReasonId: z.coerce.number().int().positive().optional(),
     /** Days as YYYY-MM-DD, in India time. `to` is inclusive. */
     from: z.iso.date('Use a date like 2026-11-01').optional(),
     to: z.iso.date('Use a date like 2026-11-30').optional(),

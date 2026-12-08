@@ -478,12 +478,13 @@ export class LeadsService {
     /** Sources, owners and lists for the filters on the leads screen. */
     async leadFilters(auth: AuthContext) {
         const scope = this.scopeFor(auth);
-        const [sources, lists, owners] = await Promise.all([
+        const [sources, lists, owners, lostReasons] = await Promise.all([
             this.repository.listActiveSources(),
             this.repository.listLeadLists(scope),
             scope.kind === 'ALL' ? this.repository.listLeadOwners() : Promise.resolve([]),
+            this.repository.listLostReasonOptions(),
         ]);
-        return { sources, lists, owners };
+        return { sources, lists, owners, lostReasons };
     }
 
     // ---- editing details ----
